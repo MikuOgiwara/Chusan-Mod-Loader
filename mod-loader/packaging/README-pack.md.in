@@ -1,0 +1,37 @@
+# SDHD mod loader — pack for game version @GAME_VERSION@
+
+This pack contains `mod_loader.dll`, a universal mod loader for SDHD
+(`chusanApp.exe`). This folder is the pack for one specific game build:
+
+- Game version: **@GAME_VERSION@**
+- Expected `chusanApp.exe` TimeDateStamp: **@TIMESTAMP_HEX@**
+
+Make sure this matches the game build you are running. If the game has been
+updated to a build this pack does not know, the loader still starts (the game
+runs normally) but mod features stay disabled and the log explains what
+happened — grab the pack for the new version instead.
+
+## Install
+
+1. Copy `mod_loader.dll` next to `chusanApp.exe` in the game's `bin` folder.
+
+2. Edit `start.bat`: add `-k mod_loader.dll` to the `inject_x86` line that
+   launches `chusanApp.exe`. The full line should look like this:
+
+   ```
+   inject_x86 -d -k chusanhook_x86.dll -k mod_loader.dll chusanApp.exe
+   ```
+
+3. Mods go in a `mods\` folder next to `chusanApp.exe`. The folder is created
+   automatically on first launch if it does not exist yet.
+
+4. On first launch the loader auto-detects the exact game build and resolves
+   all addresses itself, so the first boot may be a few seconds slower. The
+   result is written to a cache file, `mods\mod_loader_recipes.cache`, and
+   reused on later launches. Delete the cache to force re-resolution (for
+   example after the game updates).
+
+5. Logs are written to `mods\mod_loader.log`. Check this file first if a mod
+   does not load or the game fails to start.
+
+Pack built: @BUILD_DATE@

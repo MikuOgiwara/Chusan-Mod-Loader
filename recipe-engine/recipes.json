@@ -1,0 +1,1547 @@
+{
+ "version": 1,
+ "recipes": [
+  {
+   "name": "track_result_serializer",
+   "description": "TrackResult serializer (FUN_00881700 on MATE 2.50). Anchor: \"attackNum\\0\" is unique in the binary (1 occurrence) and has exactly 1 imm32 xref, from inside the serializer. Facts: research/status/2026-09-17-recettes-pilotes-faits.md. NOTE: this is the settings/save chain, NOT the per-track result - see playlog_serializer.",
+   "returns": "func",
+   "validated_on": [
+    "2.47",
+    "2.50"
+   ],
+   "steps": [
+    {
+     "op": "find_string",
+     "bytes": "61747461636b4e756d00",
+     "as": "str"
+    },
+    {
+     "op": "xrefs_to",
+     "target": "str",
+     "kind": "imm32",
+     "as": "refs"
+    },
+    {
+     "op": "select",
+     "target": "refs",
+     "index": 0,
+     "as": "ref"
+    },
+    {
+     "op": "function_start",
+     "target": "ref",
+     "pattern": "55 8B EC 6A FF 68 ?? ?? ?? ?? 64 A1 00 00 00 00",
+     "as": "func"
+    },
+    {
+     "op": "confirm_aob",
+     "target": "func",
+     "pattern": "55 8B EC 6A FF 68 ?? ?? ?? ?? 64 A1 00 00 00 00 50 83 EC ?? A1 ?? ?? ?? ?? 33 C5 89 45 F0 56 57"
+    }
+   ]
+  },
+  {
+   "name": "end_of_track_hook",
+   "description": "Call site of the track-result serializer thunk (E8 -> thunk 0x0044271C -> E9 serializer), first branch of FUN_0089f680 on MATE 2.50. Returns the VA of the E8 instruction (hook point). Facts: research/status/2026-09-17-recettes-pilotes-faits.md. WARNING: this is the settings save chain, NOT end-of-track (see research/status/2026-09-18-endtrack-probe-live-results.md). Kept for reference.",
+   "returns": "call",
+   "validated_on": [
+    "2.47",
+    "2.50"
+   ],
+   "steps": [
+    {
+     "op": "find_string",
+     "bytes": "61747461636b4e756d00",
+     "as": "str"
+    },
+    {
+     "op": "xrefs_to",
+     "target": "str",
+     "kind": "imm32",
+     "as": "refs"
+    },
+    {
+     "op": "select",
+     "target": "refs",
+     "index": 0,
+     "as": "ref"
+    },
+    {
+     "op": "function_start",
+     "target": "ref",
+     "pattern": "55 8B EC 6A FF 68 ?? ?? ?? ?? 64 A1 00 00 00 00",
+     "as": "func"
+    },
+    {
+     "op": "xrefs_to",
+     "target": "func",
+     "kind": "rel32",
+     "as": "thunks"
+    },
+    {
+     "op": "select",
+     "target": "thunks",
+     "index": 0,
+     "as": "thunk"
+    },
+    {
+     "op": "confirm_aob",
+     "target": "thunk",
+     "pattern": "E9 ?? ?? ?? ?? E9"
+    },
+    {
+     "op": "xrefs_to",
+     "target": "thunk",
+     "kind": "rel32",
+     "as": "calls"
+    },
+    {
+     "op": "select",
+     "target": "calls",
+     "index": 0,
+     "as": "call"
+    },
+    {
+     "op": "confirm_aob",
+     "target": "call",
+     "pattern": "E8 ?? ?? ?? ?? 57 8D 45 B4 8B CB 50"
+    }
+   ]
+  },
+  {
+   "name": "playlog_serializer",
+   "description": "userPlaylog serializer (FUN_009e8f60 on MATE 2.50). this/ecx = playlog struct: romVersion+0x00 (string), orderId+0x18, musicId+0x54, level+0x58, track+0xcc (u16), score+0xd0, maxCombo+0xd8, maxChain+0xdc, rateTap..rateFlick+0xe0..0xf0, judgeGuilty(miss)+0xf4, judgeAttack+0xf8, judgeJustice+0xfc, judgeCritical+0x100, judgeHeaven+0x104, isFullCombo+0x111, isAllJustice+0x114, isClear+0x126. Called once per played track while building UpsertUserAll (credit end). Live-validated 2026-09-19: exact match with server-received data on 3/3 tracks (research/status/2026-09-19-playlog-probe-validation.md). Anchor: \"judgeHeaven\\0\" unique (1 occurrence, 1 imm32 xref, serializer only - userPlayDate has a 2nd xref in the DEserializer FUN_009e7e70, do not use it). The xref sits ~0x885 bytes into the function, hence window=0x1000.",
+   "returns": "func",
+   "validated_on": [
+    "2.47",
+    "2.50"
+   ],
+   "steps": [
+    {
+     "op": "find_string",
+     "bytes": "6a7564676548656176656e00",
+     "as": "str"
+    },
+    {
+     "op": "xrefs_to",
+     "target": "str",
+     "kind": "imm32",
+     "as": "refs"
+    },
+    {
+     "op": "select",
+     "target": "refs",
+     "index": 0,
+     "as": "ref"
+    },
+    {
+     "op": "function_start",
+     "target": "ref",
+     "pattern": "55 8B EC 6A FF 68 ?? ?? ?? ?? 64 A1 00 00 00 00",
+     "window": 4096,
+     "as": "func"
+    },
+    {
+     "op": "confirm_aob",
+     "target": "func",
+     "pattern": "55 8B EC 6A FF 68 ?? ?? ?? ?? 64 A1 00 00 00 00 50 83 EC ?? A1 ?? ?? ?? ?? 33 C5 89 45 F0 56 57"
+    }
+   ]
+  },
+  {
+   "name": "aime_ctrl_start",
+   "description": "amdaemon::ctrl::AimeCtrl::start(unit, AimeCommand) - issues a reader command. Anchored on the embedded debug signature string. 2.50: RVA 0x1A7F80.",
+   "returns": "func",
+   "validated_on": [
+    "2.47",
+    "2.50"
+   ],
+   "steps": [
+    {
+     "op": "find_string",
+     "bytes": "626f6f6c205f5f7468697363616c6c20616d6461656d6f6e3a3a6374726c3a3a41696d654374726c3a3a737461727428756e7369676e656420696e742c656e756d20616d6461656d6f6e3a3a41696d65436f6d6d616e642900",
+     "as": "str"
+    },
+    {
+     "op": "xrefs_to",
+     "target": "str",
+     "kind": "imm32",
+     "as": "refs"
+    },
+    {
+     "op": "select",
+     "target": "refs",
+     "index": 0,
+     "as": "ref"
+    },
+    {
+     "op": "function_start",
+     "target": "ref",
+     "pattern": "55 8B EC 6A FF 68 ?? ?? ?? ??",
+     "window": 256,
+     "as": "func"
+    },
+    {
+     "op": "confirm_aob",
+     "target": "func",
+     "pattern": "55 8B EC 6A FF 68 ?? ?? ?? ?? 64 A1 00 00 00 00"
+    }
+   ]
+  },
+  {
+   "name": "aime_ctrl_cancel",
+   "description": "amdaemon::ctrl::AimeCtrl::cancel(unit) - aborts the in-flight reader command. 2.50: RVA 0x1A80A0.",
+   "returns": "func",
+   "validated_on": [
+    "2.47",
+    "2.50"
+   ],
+   "steps": [
+    {
+     "op": "find_string",
+     "bytes": "626f6f6c205f5f7468697363616c6c20616d6461656d6f6e3a3a6374726c3a3a41696d654374726c3a3a63616e63656c28756e7369676e656420696e742900",
+     "as": "str"
+    },
+    {
+     "op": "xrefs_to",
+     "target": "str",
+     "kind": "imm32",
+     "as": "refs"
+    },
+    {
+     "op": "select",
+     "target": "refs",
+     "index": 0,
+     "as": "ref"
+    },
+    {
+     "op": "function_start",
+     "target": "ref",
+     "pattern": "55 8B EC 6A FF 68 ?? ?? ?? ??",
+     "window": 256,
+     "as": "func"
+    },
+    {
+     "op": "confirm_aob",
+     "target": "func",
+     "pattern": "55 8B EC 6A FF 68 ?? ?? ?? ?? 64 A1 00 00 00 00"
+    }
+   ]
+  },
+  {
+   "name": "aime_ctrl_valid_result",
+   "description": "amdaemon::ctrl::AimeCtrl::validResult(unit) - true when the last scan produced a card. 2.50: RVA 0x1A87D0.",
+   "returns": "func",
+   "validated_on": [
+    "2.47",
+    "2.50"
+   ],
+   "steps": [
+    {
+     "op": "find_string",
+     "bytes": "626f6f6c205f5f7468697363616c6c20616d6461656d6f6e3a3a6374726c3a3a41696d654374726c3a3a76616c6964526573756c7428756e7369676e656420696e742920636f6e737400",
+     "as": "str"
+    },
+    {
+     "op": "xrefs_to",
+     "target": "str",
+     "kind": "imm32",
+     "as": "refs"
+    },
+    {
+     "op": "select",
+     "target": "refs",
+     "index": 0,
+     "as": "ref"
+    },
+    {
+     "op": "function_start",
+     "target": "ref",
+     "pattern": "55 8B EC 6A FF 68 ?? ?? ?? ??",
+     "window": 256,
+     "as": "func"
+    },
+    {
+     "op": "confirm_aob",
+     "target": "func",
+     "pattern": "55 8B EC 6A FF 68 ?? ?? ?? ?? 64 A1 00 00 00 00"
+    }
+   ]
+  },
+  {
+   "name": "aime_ctrl_get_access_code",
+   "description": "amdaemon::ctrl::AimeCtrl::getAccessCode(unit) - access code of the detected card. 2.50: RVA 0x1A8D90.",
+   "returns": "func",
+   "validated_on": [
+    "2.47",
+    "2.50"
+   ],
+   "steps": [
+    {
+     "op": "find_string",
+     "bytes": "636f6e73742073747275637420616d6461656d6f6e3a3a416363657373436f646520265f5f7468697363616c6c20616d6461656d6f6e3a3a6374726c3a3a41696d654374726c3a3a676574416363657373436f646528756e7369676e656420696e742920636f6e737400",
+     "as": "str"
+    },
+    {
+     "op": "xrefs_to",
+     "target": "str",
+     "kind": "imm32",
+     "as": "refs"
+    },
+    {
+     "op": "select",
+     "target": "refs",
+     "index": 0,
+     "as": "ref"
+    },
+    {
+     "op": "function_start",
+     "target": "ref",
+     "pattern": "55 8B EC 6A FF 68 ?? ?? ?? ??",
+     "window": 256,
+     "as": "func"
+    },
+    {
+     "op": "confirm_aob",
+     "target": "func",
+     "pattern": "55 8B EC 6A FF 68 ?? ?? ?? ?? 64 A1 00 00 00 00"
+    }
+   ]
+  },
+  {
+   "name": "aime_ctrl_set_led_status",
+   "description": "amdaemon::ctrl::AimeCtrl::setLedStatus(unit, AimeLedStatus) - reader LED control. 2.50: RVA 0x1A85B0.",
+   "returns": "func",
+   "validated_on": [
+    "2.47",
+    "2.50"
+   ],
+   "steps": [
+    {
+     "op": "find_string",
+     "bytes": "626f6f6c205f5f7468697363616c6c20616d6461656d6f6e3a3a6374726c3a3a41696d654374726c3a3a7365744c656453746174757328756e7369676e656420696e742c656e756d20616d6461656d6f6e3a3a41696d654c65645374617475732900",
+     "as": "str"
+    },
+    {
+     "op": "xrefs_to",
+     "target": "str",
+     "kind": "imm32",
+     "as": "refs"
+    },
+    {
+     "op": "select",
+     "target": "refs",
+     "index": 0,
+     "as": "ref"
+    },
+    {
+     "op": "function_start",
+     "target": "ref",
+     "pattern": "55 8B EC 6A FF 68 ?? ?? ?? ??",
+     "window": 256,
+     "as": "func"
+    },
+    {
+     "op": "confirm_aob",
+     "target": "func",
+     "pattern": "55 8B EC 6A FF 68 ?? ?? ?? ?? 64 A1 00 00 00 00"
+    }
+   ]
+  },
+  {
+   "name": "aime_ctrl_is_busy",
+   "description": "amdaemon::ctrl::AimeCtrl::isBusy(unit) - reader command in flight.",
+   "returns": "func",
+   "validated_on": [
+    "2.47",
+    "2.50"
+   ],
+   "steps": [
+    {
+     "op": "find_string",
+     "bytes": "626f6f6c205f5f7468697363616c6c20616d6461656d6f6e3a3a6374726c3a3a41696d654374726c3a3a69734275737928756e7369676e656420696e742920636f6e737400",
+     "as": "str"
+    },
+    {
+     "op": "xrefs_to",
+     "target": "str",
+     "kind": "imm32",
+     "as": "refs"
+    },
+    {
+     "op": "select",
+     "target": "refs",
+     "index": 0,
+     "as": "ref"
+    },
+    {
+     "op": "function_start",
+     "target": "ref",
+     "pattern": "55 8B EC 6A FF 68 ?? ?? ?? ??",
+     "window": 256,
+     "as": "func"
+    },
+    {
+     "op": "confirm_aob",
+     "target": "func",
+     "pattern": "55 8B EC 6A FF 68 ?? ?? ?? ?? 64 A1 00 00 00 00"
+    }
+   ]
+  },
+  {
+   "name": "aime_get_confirm",
+   "description": "projSys::AimeAccess::getConfirm() -> aime::Reader::Confirm - 0 = no card; login polls this (with isScanning) and treats != 0 as card detected. Anchored on its embedded debug signature string; the assert sits mid-function (state>=3 branch), hence the non-SEH prologue backscan. 2.50: RVA 0x3EDE40.",
+   "returns": "func",
+   "validated_on": [
+    "2.47",
+    "2.50"
+   ],
+   "steps": [
+    {
+     "op": "find_string",
+     "bytes": "656e756d2061696d653a3a5265616465723a3a436f6e6669726d205f5f7468697363616c6c2070726f6a5379733a3a41696d654163636573733a3a676574436f6e6669726d28766f69642900",
+     "as": "str"
+    },
+    {
+     "op": "xrefs_to",
+     "target": "str",
+     "kind": "imm32",
+     "as": "refs"
+    },
+    {
+     "op": "select",
+     "target": "refs",
+     "index": 0,
+     "as": "ref"
+    },
+    {
+     "op": "function_start",
+     "target": "ref",
+     "pattern": "51 6A 00 8D 4C 24 07 E8",
+     "window": 64,
+     "as": "func"
+    },
+    {
+     "op": "confirm_aob",
+     "target": "func",
+     "pattern": "51 6A 00 8D 4C 24 07 E8 ?? ?? ?? ?? 8B C8 E8 ?? ?? ?? ?? 83 F8 03"
+    }
+   ]
+  },
+  {
+   "name": "aime_start_scan",
+   "description": "projSys::AimeAccess::rescan() -> bool - RESTART variant: only acts when a confirm is still pending (AimeCtrl::getConfirm(unit) != 0); it accepts the confirm then re-posts the scan command. Returns false when no confirm is pending, so it cannot start a fresh read. Use aime_begin_scan to start a scan. this = AimeAccess instance. Unique AOB on 2.47/2.50 (2.50: RVA 0x3ED740).",
+   "returns": "func",
+   "validated_on": [
+    "2.47",
+    "2.50"
+   ],
+   "steps": [
+    {
+     "op": "find_code",
+     "pattern": "51 56 8B F1 8D 4C 24 06 E8 ?? ?? ?? ?? 8D 4C 24 06 DD D8 E8 ?? ?? ?? ?? 3C 01 75 ?? 32 C0 5E 59 C3",
+     "as": "funcs"
+    },
+    {
+     "op": "select",
+     "target": "funcs",
+     "index": 0,
+     "as": "func"
+    }
+   ]
+  },
+  {
+   "name": "aime_stop_scan",
+   "description": "projSys::AimeAccess::stopScan() - aborts the read and resets the reader state (AimeCommand 0xA); same cleanup Entry runs when leaving the login wait. this = AimeAccess instance. Unique AOB on 2.47/2.50 (2.50: RVA 0x3ED7E0).",
+   "returns": "func",
+   "validated_on": [
+    "2.47",
+    "2.50"
+   ],
+   "steps": [
+    {
+     "op": "find_code",
+     "pattern": "51 56 8B F1 8D 4C 24 07 E8 ?? ?? ?? ?? 8D 4C 24 07 DD D8 E8 ?? ?? ?? ?? 3C 01 74 ?? 8D 4E 54 E8 ?? ?? ?? ?? C6 46 53 00 83 C6 08 8B CE E8 ?? ?? ?? ?? 83 F8 0A",
+     "as": "funcs"
+    },
+    {
+     "op": "select",
+     "target": "funcs",
+     "index": 0,
+     "as": "func"
+    }
+   ]
+  },
+  {
+   "name": "aime_is_scanning",
+   "description": "projSys::AimeAccess::isScanning() -> bool - reader command state not in {0, 0xF}. this = AimeAccess instance. Unique AOB on 2.47/2.50 (2.50: RVA 0x3EE1D0).",
+   "returns": "func",
+   "validated_on": [
+    "2.47",
+    "2.50"
+   ],
+   "steps": [
+    {
+     "op": "find_code",
+     "pattern": "51 53 83 C1 08 B3 01 E8 ?? ?? ?? ?? 85 C0 74 ?? 83 F8 0F 74 ?? 8A C3 5B 59 C3",
+     "as": "funcs"
+    },
+    {
+     "op": "select",
+     "target": "funcs",
+     "index": 0,
+     "as": "func"
+    }
+   ]
+  },
+  {
+   "name": "system_ctor",
+   "description": "projSys::System ctor, via its RTTI chain (name -> type descriptor -> COL -> vtable -> first text ref). 2.50: RVA 0x3DA670.",
+   "returns": "ctor",
+   "validated_on": [
+    "2.47",
+    "2.50"
+   ],
+   "steps": [
+    {
+     "op": "find_string",
+     "bytes": "2e3f415653797374656d4070726f6a537973404000",
+     "as": "name"
+    },
+    {
+     "op": "offset_add",
+     "target": "name",
+     "delta": -8,
+     "as": "td"
+    },
+    {
+     "op": "xrefs_to",
+     "target": "td",
+     "kind": "imm32",
+     "scope": "all",
+     "as": "tdrefs"
+    },
+    {
+     "op": "select",
+     "target": "tdrefs",
+     "index": 0,
+     "as": "tdref"
+    },
+    {
+     "op": "offset_add",
+     "target": "tdref",
+     "delta": -12,
+     "as": "col"
+    },
+    {
+     "op": "xrefs_to",
+     "target": "col",
+     "kind": "imm32",
+     "scope": "all",
+     "as": "vtrefs"
+    },
+    {
+     "op": "select",
+     "target": "vtrefs",
+     "index": 0,
+     "as": "vtref"
+    },
+    {
+     "op": "offset_add",
+     "target": "vtref",
+     "delta": 4,
+     "as": "vtable"
+    },
+    {
+     "op": "xrefs_to",
+     "target": "vtable",
+     "kind": "imm32",
+     "as": "ctorrefs"
+    },
+    {
+     "op": "select",
+     "target": "ctorrefs",
+     "index": 0,
+     "as": "ctorref"
+    },
+    {
+     "op": "offset_add",
+     "target": "ctorref",
+     "delta": -2,
+     "as": "ctorinsn"
+    },
+    {
+     "op": "confirm_aob",
+     "target": "ctorinsn",
+     "pattern": "C7 06"
+    },
+    {
+     "op": "function_start",
+     "target": "ctorref",
+     "pattern": "55 8B EC 6A FF 68 ?? ?? ?? ?? 64 A1 00 00 00 00",
+     "window": 64,
+     "as": "ctor"
+    }
+   ]
+  },
+  {
+   "name": "system_instance_insn",
+   "description": "Instruction `mov [system_singleton], eax` (A3 imm32) at the projSys::System creation site; read the imm32 at +1 to get the singleton slot address. 2.50: RVA 0x15960C, slot VA 0x1CA0C8C.",
+   "returns": "insn",
+   "validated_on": [
+    "2.47",
+    "2.50"
+   ],
+   "steps": [
+    {
+     "op": "find_string",
+     "bytes": "2e3f415653797374656d4070726f6a537973404000",
+     "as": "name"
+    },
+    {
+     "op": "offset_add",
+     "target": "name",
+     "delta": -8,
+     "as": "td"
+    },
+    {
+     "op": "xrefs_to",
+     "target": "td",
+     "kind": "imm32",
+     "scope": "all",
+     "as": "tdrefs"
+    },
+    {
+     "op": "select",
+     "target": "tdrefs",
+     "index": 0,
+     "as": "tdref"
+    },
+    {
+     "op": "offset_add",
+     "target": "tdref",
+     "delta": -12,
+     "as": "col"
+    },
+    {
+     "op": "xrefs_to",
+     "target": "col",
+     "kind": "imm32",
+     "scope": "all",
+     "as": "vtrefs"
+    },
+    {
+     "op": "select",
+     "target": "vtrefs",
+     "index": 0,
+     "as": "vtref"
+    },
+    {
+     "op": "offset_add",
+     "target": "vtref",
+     "delta": 4,
+     "as": "vtable"
+    },
+    {
+     "op": "xrefs_to",
+     "target": "vtable",
+     "kind": "imm32",
+     "as": "ctorrefs"
+    },
+    {
+     "op": "select",
+     "target": "ctorrefs",
+     "index": 0,
+     "as": "ctorref"
+    },
+    {
+     "op": "offset_add",
+     "target": "ctorref",
+     "delta": -2,
+     "as": "ctorinsn"
+    },
+    {
+     "op": "confirm_aob",
+     "target": "ctorinsn",
+     "pattern": "C7 06"
+    },
+    {
+     "op": "function_start",
+     "target": "ctorref",
+     "pattern": "55 8B EC 6A FF 68 ?? ?? ?? ?? 64 A1 00 00 00 00",
+     "window": 64,
+     "as": "ctor"
+    },
+    {
+     "op": "xrefs_to",
+     "target": "ctor",
+     "kind": "rel32",
+     "as": "thunks"
+    },
+    {
+     "op": "select",
+     "target": "thunks",
+     "index": 0,
+     "as": "thunk"
+    },
+    {
+     "op": "confirm_aob",
+     "target": "thunk",
+     "pattern": "E9 ?? ?? ?? ??"
+    },
+    {
+     "op": "xrefs_to",
+     "target": "thunk",
+     "kind": "rel32",
+     "as": "calls"
+    },
+    {
+     "op": "select",
+     "target": "calls",
+     "index": 0,
+     "as": "call"
+    },
+    {
+     "op": "confirm_aob",
+     "target": "call",
+     "pattern": "E8 ?? ?? ?? ?? EB 02 33 C0 C6 45 FC 00 A3"
+    },
+    {
+     "op": "offset_add",
+     "target": "call",
+     "delta": 13,
+     "as": "insn"
+    },
+    {
+     "op": "confirm_aob",
+     "target": "insn",
+     "pattern": "A3 ?? ?? ?? ??"
+    }
+   ]
+  },
+  {
+   "name": "aime_access_offset_insn",
+   "description": "Instruction `add ecx, <aimeAccessOffset>` (81 C1 imm32) inside the projSys::System ctor, right before the embedded AimeAccess ctor call; read the imm32 at +2 for the offset of AimeAccess inside System (0xA8 on 2.50).",
+   "returns": "insn",
+   "validated_on": [
+    "2.47",
+    "2.50"
+   ],
+   "steps": [
+    {
+     "op": "find_string",
+     "bytes": "2e3f415641696d654163636573734070726f6a537973404000",
+     "as": "name"
+    },
+    {
+     "op": "offset_add",
+     "target": "name",
+     "delta": -8,
+     "as": "td"
+    },
+    {
+     "op": "xrefs_to",
+     "target": "td",
+     "kind": "imm32",
+     "scope": "all",
+     "as": "tdrefs"
+    },
+    {
+     "op": "select",
+     "target": "tdrefs",
+     "index": 0,
+     "as": "tdref"
+    },
+    {
+     "op": "offset_add",
+     "target": "tdref",
+     "delta": -12,
+     "as": "col"
+    },
+    {
+     "op": "xrefs_to",
+     "target": "col",
+     "kind": "imm32",
+     "scope": "all",
+     "as": "vtrefs"
+    },
+    {
+     "op": "select",
+     "target": "vtrefs",
+     "index": 0,
+     "as": "vtref"
+    },
+    {
+     "op": "offset_add",
+     "target": "vtref",
+     "delta": 4,
+     "as": "vtable"
+    },
+    {
+     "op": "xrefs_to",
+     "target": "vtable",
+     "kind": "imm32",
+     "as": "ctorrefs"
+    },
+    {
+     "op": "select",
+     "target": "ctorrefs",
+     "index": 0,
+     "as": "ctorref"
+    },
+    {
+     "op": "offset_add",
+     "target": "ctorref",
+     "delta": -2,
+     "as": "ctorinsn"
+    },
+    {
+     "op": "confirm_aob",
+     "target": "ctorinsn",
+     "pattern": "C7 06"
+    },
+    {
+     "op": "function_start",
+     "target": "ctorref",
+     "pattern": "55 8B EC 6A FF 68 ?? ?? ?? ?? 64 A1 00 00 00 00",
+     "window": 64,
+     "as": "ctor"
+    },
+    {
+     "op": "xrefs_to",
+     "target": "ctor",
+     "kind": "rel32",
+     "as": "thunks"
+    },
+    {
+     "op": "select",
+     "target": "thunks",
+     "index": 0,
+     "as": "thunk"
+    },
+    {
+     "op": "confirm_aob",
+     "target": "thunk",
+     "pattern": "E9 ?? ?? ?? ??"
+    },
+    {
+     "op": "xrefs_to",
+     "target": "thunk",
+     "kind": "rel32",
+     "as": "calls"
+    },
+    {
+     "op": "select",
+     "target": "calls",
+     "index": 0,
+     "as": "call"
+    },
+    {
+     "op": "offset_add",
+     "target": "call",
+     "delta": -33,
+     "as": "insn"
+    },
+    {
+     "op": "confirm_aob",
+     "target": "insn",
+     "pattern": "81 C1 ?? ?? ?? ?? C7 86 ?? ?? ?? ?? FF FF FF FF 8B 75 08 C7 45 FC 00 00 00 00 8D BE ?? ?? ?? ?? 57"
+    }
+   ]
+  },
+  {
+   "name": "aime_begin_scan",
+   "description": "projSys::AimeAccess::beginScan(mode, flag1, flag2) -> bool - the real scan request Entry's login uses with (1,1,1) before State_WaitAimeInLoop. mode selects the AimeCommand sent by the internal machine (1 -> command 1, 0 -> command 0); flags stored at +0x51/+0x52. Returns false when the reader is busy. this = AimeAccess instance. Unique AOB on 2.47/2.50 (2.50: RVA 0x3EE9D0, 2.47: RVA 0x3EBBA0).",
+   "returns": "func",
+   "validated_on": [
+    "2.47",
+    "2.50"
+   ],
+   "steps": [
+    {
+     "op": "find_code",
+     "pattern": "53 8A 7C 24 08 32 DB 56 8B F1 80 FF 01 75 14 8D 4C 24 0C E8 ?? ?? ?? ?? 85 C0 75 07 5E 32 C0 5B C2 0C 00",
+     "as": "funcs"
+    },
+    {
+     "op": "select",
+     "target": "funcs",
+     "index": 0,
+     "as": "func"
+    }
+   ]
+  },
+  {
+   "name": "aime_ctrl_can_start",
+   "description": "amdaemon::ctrl::AimeCtrl::canStart(unit) const -> bool - reader ready check (not busy, unit enabled, request executer idle). AimeCtrl::start calls it internally and returns false when not ready. Anchored on the embedded debug signature string. 2.50: RVA 0x1A7E70.",
+   "returns": "func",
+   "validated_on": [
+    "2.47",
+    "2.50"
+   ],
+   "steps": [
+    {
+     "op": "find_string",
+     "bytes": "626f6f6c205f5f7468697363616c6c20616d6461656d6f6e3a3a6374726c3a3a41696d654374726c3a3a63616e537461727428756e7369676e656420696e742920636f6e737400",
+     "as": "str"
+    },
+    {
+     "op": "xrefs_to",
+     "target": "str",
+     "kind": "imm32",
+     "as": "refs"
+    },
+    {
+     "op": "select",
+     "target": "refs",
+     "index": 0,
+     "as": "ref"
+    },
+    {
+     "op": "function_start",
+     "target": "ref",
+     "pattern": "55 8B EC 6A FF 68 ?? ?? ?? ??",
+     "window": 256,
+     "as": "func"
+    },
+    {
+     "op": "confirm_aob",
+     "target": "func",
+     "pattern": "55 8B EC 6A FF 68 ?? ?? ?? ?? 64 A1 00 00 00 00"
+    }
+   ]
+  },
+  {
+   "name": "playing_update",
+   "description": "projGame::PlayMusic, update of the playing state, entry (ecx = PlayMusic). playing_update_hook: before the end test (esi = PlayMusic). play_data_holder: address of the pointer the next functions want. play_data / is_versus / ends_on_timer (holder value). track_ended(play data).",
+   "returns": "at",
+   "exports": {
+    "playing_update_hook": "hook",
+    "play_data_holder": "holder",
+    "play_data": "data",
+    "is_versus": "versus",
+    "ends_on_timer": "",
+    "track_ended": "ended"
+   },
+   "validated_on": [
+    "2.47",
+    "2.50"
+   ],
+   "steps": [
+    {
+     "op": "find_code",
+     "pattern": "?? ?? ?? ?? ?? 8B F1 E8 ?? ?? ?? ?? 6A 00 8B CE E8 ?? ?? ?? ?? 8B 1D ?? ?? ?? ?? 8B CB E8 ?? ?? ?? ?? 8B CB 8B F8 E8 ?? ?? ?? ?? 84 C0 74 ?? 8B 4E ?? E8 ?? ?? ?? ?? 84 C0 75 ?? 8B CF E8 ?? ?? ?? ?? 84 C0 0F 84 ?? ?? ?? ?? 8B 4E ?? E8 ?? ?? ?? ?? 84 C0 74 ?? EB ?? 8B CF E8 ?? ?? ?? ?? 3C 01 75 ??",
+     "unique": true,
+     "as": "at"
+    },
+    {
+     "op": "offset_add",
+     "target": "at",
+     "delta": 21,
+     "as": "hook"
+    },
+    {
+     "op": "read_imm32",
+     "target": "at",
+     "delta": 23,
+     "as": "holder"
+    },
+    {
+     "op": "call_target",
+     "target": "at",
+     "delta": 29,
+     "as": "data"
+    },
+    {
+     "op": "call_target",
+     "target": "at",
+     "delta": 38,
+     "as": "versus"
+    },
+    {
+     "op": "call_target",
+     "target": "at",
+     "delta": 90,
+     "as": "ended"
+    }
+   ]
+  },
+  {
+   "name": "playing_update",
+   "description": "Same, with a play mode that ends on a timer.",
+   "returns": "at",
+   "exports": {
+    "playing_update_hook": "hook",
+    "play_data_holder": "holder",
+    "play_data": "data",
+    "is_versus": "versus",
+    "ends_on_timer": "timed",
+    "track_ended": "ended"
+   },
+   "validated_on": [
+    "2.55"
+   ],
+   "steps": [
+    {
+     "op": "find_code",
+     "pattern": "?? ?? ?? ?? ?? ?? 8B F1 E8 ?? ?? ?? ?? 6A 00 8B CE E8 ?? ?? ?? ?? 8B 2D ?? ?? ?? ?? 8B CD E8 ?? ?? ?? ?? 8B CD 8B F8 E8 ?? ?? ?? ?? 8B CD 8A D8 E8 ?? ?? ?? ?? 3C 01 75 ?? F3 0F 10 86 ?? ?? ?? ?? 0F 2F 05 ?? ?? ?? ?? 0F 86 ?? ?? ?? ?? EB ?? 84 DB 74 ?? 8B 4E ?? E8 ?? ?? ?? ?? 84 C0 75 ?? 8B CF E8 ?? ?? ?? ?? 84 C0 0F 84 ?? ?? ?? ?? 8B 4E ?? E8 ?? ?? ?? ?? 84 C0 0F 84 ?? ?? ?? ?? EB ?? 8B CF E8 ?? ?? ?? ?? 3C 01 0F 85",
+     "unique": true,
+     "as": "at"
+    },
+    {
+     "op": "offset_add",
+     "target": "at",
+     "delta": 22,
+     "as": "hook"
+    },
+    {
+     "op": "read_imm32",
+     "target": "at",
+     "delta": 24,
+     "as": "holder"
+    },
+    {
+     "op": "call_target",
+     "target": "at",
+     "delta": 30,
+     "as": "data"
+    },
+    {
+     "op": "call_target",
+     "target": "at",
+     "delta": 39,
+     "as": "versus"
+    },
+    {
+     "op": "call_target",
+     "target": "at",
+     "delta": 48,
+     "as": "timed"
+    },
+    {
+     "op": "call_target",
+     "target": "at",
+     "delta": 131,
+     "as": "ended"
+    }
+   ]
+  },
+  {
+   "name": "track_sync_offset",
+   "description": "VALUE: PlayMusic + this = the end is shared with other cabinets (byte).",
+   "returns": "off",
+   "validated_on": [
+    "2.47",
+    "2.50"
+   ],
+   "steps": [
+    {
+     "op": "find_code",
+     "pattern": "?? ?? ?? ?? ?? 8B F1 E8 ?? ?? ?? ?? 6A 00 8B CE E8 ?? ?? ?? ?? 8B 1D ?? ?? ?? ?? 8B CB E8 ?? ?? ?? ?? 8B CB 8B F8 E8 ?? ?? ?? ?? 84 C0 74 ?? 8B 4E ?? E8 ?? ?? ?? ?? 84 C0 75 ?? 8B CF E8 ?? ?? ?? ?? 84 C0 0F 84 ?? ?? ?? ?? 8B 4E ?? E8 ?? ?? ?? ?? 84 C0 74 ?? EB ?? 8B CF E8 ?? ?? ?? ?? 3C 01 75 ??",
+     "unique": true,
+     "as": "at"
+    },
+    {
+     "op": "offset_add",
+     "target": "at",
+     "delta": 138,
+     "as": "t"
+    },
+    {
+     "op": "confirm_aob",
+     "target": "t",
+     "pattern": "80 BE ?? ?? ?? ?? 00 74"
+    },
+    {
+     "op": "read_imm32",
+     "target": "t",
+     "delta": 2,
+     "as": "off"
+    }
+   ]
+  },
+  {
+   "name": "track_sync_offset",
+   "description": "Same, compared with bl.",
+   "returns": "off",
+   "validated_on": [
+    "2.55"
+   ],
+   "steps": [
+    {
+     "op": "find_code",
+     "pattern": "?? ?? ?? ?? ?? ?? 8B F1 E8 ?? ?? ?? ?? 6A 00 8B CE E8 ?? ?? ?? ?? 8B 2D ?? ?? ?? ?? 8B CD E8 ?? ?? ?? ?? 8B CD 8B F8 E8 ?? ?? ?? ?? 8B CD 8A D8 E8 ?? ?? ?? ?? 3C 01 75 ?? F3 0F 10 86 ?? ?? ?? ?? 0F 2F 05 ?? ?? ?? ?? 0F 86 ?? ?? ?? ?? EB ?? 84 DB 74 ?? 8B 4E ?? E8 ?? ?? ?? ?? 84 C0 75 ?? 8B CF E8 ?? ?? ?? ?? 84 C0 0F 84 ?? ?? ?? ?? 8B 4E ?? E8 ?? ?? ?? ?? 84 C0 0F 84 ?? ?? ?? ?? EB ?? 8B CF E8 ?? ?? ?? ?? 3C 01 0F 85",
+     "unique": true,
+     "as": "at"
+    },
+    {
+     "op": "offset_add",
+     "target": "at",
+     "delta": 185,
+     "as": "t"
+    },
+    {
+     "op": "confirm_aob",
+     "target": "t",
+     "pattern": "38 9E ?? ?? ?? ?? 74"
+    },
+    {
+     "op": "read_imm32",
+     "target": "t",
+     "delta": 2,
+     "as": "off"
+    }
+   ]
+  },
+  {
+   "name": "track_life_mode_1",
+   "description": "VALUES: play data + these = the three modes that end a track on its life (bytes).",
+   "returns": "m1",
+   "exports": {
+    "track_life_mode_2": "m2",
+    "track_life_mode_3": "m3"
+   },
+   "validated_on": [
+    "2.47",
+    "2.50"
+   ],
+   "steps": [
+    {
+     "op": "find_code",
+     "pattern": "53 56 8B F1 32 DB 8D 4E ?? E8 ?? ?? ?? ?? 3C 01 74 ?? 8A 86 ?? ?? ?? ?? 0A 86 ?? ?? ?? ?? 0A 86 ?? ?? ?? ?? 3C 01",
+     "unique": true,
+     "as": "at"
+    },
+    {
+     "op": "read_imm32",
+     "target": "at",
+     "delta": 20,
+     "as": "m1"
+    },
+    {
+     "op": "read_imm32",
+     "target": "at",
+     "delta": 26,
+     "as": "m2"
+    },
+    {
+     "op": "read_imm32",
+     "target": "at",
+     "delta": 32,
+     "as": "m3"
+    }
+   ]
+  },
+  {
+   "name": "track_life_mode_1",
+   "description": "Same, tested one by one.",
+   "returns": "m1",
+   "exports": {
+    "track_life_mode_2": "m2",
+    "track_life_mode_3": "m3"
+   },
+   "validated_on": [
+    "2.55"
+   ],
+   "steps": [
+    {
+     "op": "find_code",
+     "pattern": "53 56 8B F1 32 DB 8D 4E ?? E8 ?? ?? ?? ?? 3C 01 74 ?? 38 9E ?? ?? ?? ?? 75 ?? 38 9E ?? ?? ?? ?? 75 ?? 38 9E ?? ?? ?? ?? 75 ??",
+     "unique": true,
+     "as": "at"
+    },
+    {
+     "op": "read_imm32",
+     "target": "at",
+     "delta": 20,
+     "as": "m1"
+    },
+    {
+     "op": "read_imm32",
+     "target": "at",
+     "delta": 28,
+     "as": "m2"
+    },
+    {
+     "op": "read_imm32",
+     "target": "at",
+     "delta": 36,
+     "as": "m3"
+    }
+   ]
+  },
+  {
+   "name": "note_judged",
+   "description": "The timing judge, where the judgement is settled: edx = the id. A mid-hook fits.",
+   "returns": "site",
+   "validated_on": [
+    "2.47",
+    "2.50",
+    "2.55"
+   ],
+   "steps": [
+    {
+     "op": "find_code",
+     "pattern": "33 D2 8B 44 24 1C 8D 34 52 85 C0 74 09 8A 0C B5 ?? ?? ?? ?? 88 08",
+     "unique": true,
+     "as": "at"
+    },
+    {
+     "op": "offset_add",
+     "target": "at",
+     "delta": 2,
+     "as": "site"
+    }
+   ]
+  },
+  {
+   "name": "gauge_delta",
+   "description": "After the skill evaluation of a gauge event: [esp+4] = gauge after (double), [esp+0x18] = the event. A mid-hook fits.",
+   "returns": "site",
+   "validated_on": [
+    "2.47",
+    "2.50",
+    "2.55"
+   ],
+   "steps": [
+    {
+     "op": "find_code",
+     "pattern": "E8 ?? ?? ?? ?? 80 BF ?? ?? ?? ?? 01 F2 0F 10 44 24 04 F2 0F 11 87",
+     "unique": true,
+     "as": "at"
+    },
+    {
+     "op": "offset_add",
+     "target": "at",
+     "delta": 5,
+     "as": "site"
+    }
+   ]
+  },
+  {
+   "name": "note_report",
+   "description": "The method every note class shares to report a judgement, ecx = the note.",
+   "returns": "at",
+   "validated_on": [
+    "2.47",
+    "2.50",
+    "2.55"
+   ],
+   "steps": [
+    {
+     "op": "find_code",
+     "pattern": "83 EC 54 A1 ?? ?? ?? ?? 53 55 8B 2D ?? ?? ?? ?? B3 01 56 57 8B F9 89 6C",
+     "unique": true,
+     "as": "at"
+    }
+   ]
+  },
+  {
+   "name": "count_timing",
+   "description": "'Add a judgement': the code that bumps the counter of a (kind, timing).",
+   "returns": "at",
+   "validated_on": [
+    "2.47",
+    "2.50",
+    "2.55"
+   ],
+   "steps": [
+    {
+     "op": "find_code",
+     "pattern": "8D 04 48 03 C1 8D 14 83 8B 42 ?? 8D 48 01 3B C8 72 05 83 F9 FF 72 03 83 C9 FF 89 4A ??",
+     "unique": true,
+     "as": "at"
+    }
+   ]
+  },
+  {
+   "name": "score_board_set",
+   "description": "setScore(board, score) of the board at the top of the play screen. score_board_set_return: return address of the board's own call.",
+   "returns": "set",
+   "exports": {
+    "score_board_set_return": "ret"
+   },
+   "validated_on": [
+    "2.47",
+    "2.50",
+    "2.55"
+   ],
+   "steps": [
+    {
+     "op": "find_code",
+     "pattern": "8B CE E8 ?? ?? ?? ?? 8B C8 E8 ?? ?? ?? ?? 50 8B CF E8 ?? ?? ?? ?? 8B CE E8 ?? ?? ?? ?? 8B C8 E8 ?? ?? ?? ?? 50 8B CF E8",
+     "unique": true,
+     "as": "at"
+    },
+    {
+     "op": "call_target",
+     "target": "at",
+     "delta": 17,
+     "as": "set"
+    },
+    {
+     "op": "offset_add",
+     "target": "at",
+     "delta": 22,
+     "as": "ret"
+    }
+   ]
+  },
+  {
+   "name": "score_loss_tracker",
+   "description": "Small getters of the points lost: tracker(play data), then score_loss(tracker). VALUE score_maximum.",
+   "returns": "tracker",
+   "exports": {
+    "score_loss": "loss",
+    "score_maximum": "max"
+   },
+   "validated_on": [
+    "2.47",
+    "2.50",
+    "2.55"
+   ],
+   "steps": [
+    {
+     "op": "find_code",
+     "pattern": "8B ?? D0 01 00 00 83 ?? 02 75 ?? 8B ?? E8 ?? ?? ?? ?? 8B C8 E8 ?? ?? ?? ?? 8B ?? 68 50 E8 ?? ?? ?? ?? BB 50 69 0F 00",
+     "unique": true,
+     "as": "at"
+    },
+    {
+     "op": "call_target",
+     "target": "at",
+     "delta": 51,
+     "as": "tracker"
+    },
+    {
+     "op": "call_target",
+     "target": "at",
+     "delta": 58,
+     "as": "loss"
+    },
+    {
+     "op": "read_imm32",
+     "target": "at",
+     "delta": 64,
+     "as": "max"
+    }
+   ]
+  },
+  {
+   "name": "result_time_1",
+   "description": "imm32: how long the score screen of a track stays, in ms.",
+   "returns": "at2",
+   "validated_on": [
+    "2.47",
+    "2.50",
+    "2.55"
+   ],
+   "steps": [
+    {
+     "op": "find_code",
+     "pattern": "6A 06 8B CF E8 ?? ?? ?? ?? 68 98 3A 00 00 8B CF E8",
+     "unique": true,
+     "as": "at"
+    },
+    {
+     "op": "offset_add",
+     "target": "at",
+     "delta": 10,
+     "as": "at2"
+    }
+   ]
+  },
+  {
+   "name": "result_time_2",
+   "description": "imm32: how long the score screen of a track stays, in ms.",
+   "returns": "at2",
+   "validated_on": [
+    "2.47",
+    "2.50",
+    "2.55"
+   ],
+   "steps": [
+    {
+     "op": "find_code",
+     "pattern": "6A 06 8B CF C6 86 ?? ?? ?? ?? 00 E8 ?? ?? ?? ?? 68 98 3A 00 00 8B CF E8",
+     "unique": true,
+     "as": "at"
+    },
+    {
+     "op": "offset_add",
+     "target": "at",
+     "delta": 17,
+     "as": "at2"
+    }
+   ]
+  },
+  {
+   "name": "sound_channel_count",
+   "description": "count(). sound_channel_object: object(channel), the channel's object.",
+   "returns": "fn",
+   "validated_on": [
+    "2.47",
+    "2.50",
+    "2.55"
+   ],
+   "steps": [
+    {
+     "op": "find_code",
+     "pattern": "E8 ?? ?? ?? ?? 8B 4C 24 ?? 39 01 73 ?? 51 E8 ?? ?? ?? ?? 83 C4 04 8B C8 8B 10 FF 62",
+     "unique": true,
+     "as": "at"
+    },
+    {
+     "op": "call_target",
+     "target": "at",
+     "delta": 0,
+     "as": "fn"
+    },
+    {
+     "op": "call_target",
+     "target": "at",
+     "delta": 14,
+     "as": "object"
+    }
+   ],
+   "exports": {
+    "sound_channel_object": "object"
+   }
+  },
+  {
+   "name": "sound_set_volume",
+   "description": "setVolume(channel*, float). sound_set_volume_load: the load of the volume, a mid-hook fits ([esp+8] channel*, [esp+0xC] volume).",
+   "returns": "at",
+   "exports": {
+    "sound_set_volume_load": "load"
+   },
+   "validated_on": [
+    "2.47",
+    "2.50",
+    "2.55"
+   ],
+   "steps": [
+    {
+     "op": "find_code",
+     "pattern": "E8 ?? ?? ?? ?? 8B 4C 24 ?? 39 01 73 ?? 51 E8 ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? 8B C8 F3 0F 11 04 24 8B 10",
+     "unique": true,
+     "as": "at"
+    },
+    {
+     "op": "offset_add",
+     "target": "at",
+     "delta": 19,
+     "as": "load"
+    }
+   ]
+  },
+  {
+   "name": "sound_set_paused",
+   "description": "setPaused(channel*, int)",
+   "returns": "at",
+   "validated_on": [
+    "2.47",
+    "2.50",
+    "2.55"
+   ],
+   "steps": [
+    {
+     "op": "find_code",
+     "pattern": "E8 ?? ?? ?? ?? 8B 4C 24 ?? 39 01 73 ?? 51 E8 ?? ?? ?? ?? 83 C4 04 8B C8 8B 10 FF 74 24",
+     "unique": true,
+     "as": "at"
+    }
+   ]
+  },
+  {
+   "name": "sound_stop",
+   "description": "stop(channel*)",
+   "returns": "at",
+   "validated_on": [
+    "2.47",
+    "2.50",
+    "2.55"
+   ],
+   "steps": [
+    {
+     "op": "find_code",
+     "pattern": "57 E8 ?? ?? ?? ?? 8B 7C 24 ?? 39 07 73 ?? 56 8B 37 E8 ?? ?? ?? ?? 3B F0 73 ?? C1 E6 07 8A 86 ?? ?? ?? ?? 84 C0 75",
+     "unique": true,
+     "as": "at"
+    }
+   ]
+  },
+  {
+   "name": "sound_stop_all",
+   "description": "stopAll()",
+   "returns": "at",
+   "validated_on": [
+    "2.47",
+    "2.50",
+    "2.55"
+   ],
+   "steps": [
+    {
+     "op": "find_code",
+     "pattern": "51 56 33 F6 89 74 24",
+     "unique": true,
+     "as": "at"
+    }
+   ]
+  },
+  {
+   "name": "bus_set_volume",
+   "description": "setBusVolume(rack, bus, float)",
+   "returns": "at",
+   "validated_on": [
+    "2.47",
+    "2.50",
+    "2.55"
+   ],
+   "steps": [
+    {
+     "op": "find_code",
+     "pattern": "55 8B EC FF 75 0C FF 75 08 E8 ?? ?? ?? ?? 59 59 0F B7 C0 ?? ?? ?? ?? 00 66 3B C1 74 17",
+     "unique": true,
+     "as": "at"
+    }
+   ]
+  },
+  {
+   "name": "bus_get_volume",
+   "description": "getBusVolume(rack, bus, float*)",
+   "returns": "at",
+   "validated_on": [
+    "2.47",
+    "2.50",
+    "2.55"
+   ],
+   "steps": [
+    {
+     "op": "find_code",
+     "pattern": "55 8B EC FF 75 0C FF 75 08 E8 ?? ?? ?? ?? 59 59 0F B7 C0 ?? ?? ?? ?? 00 66 3B C1 74 0F FF 75 10 50 FF 75 08 E8 ?? ?? ?? ?? 83 C4 0C 5D C3 CC CC CC CC CC CC CC CC CC CC CC 55 8B EC 57 FF 75 08",
+     "unique": true,
+     "as": "at"
+    }
+   ]
+  },
+  {
+   "name": "bus_effect_bypass",
+   "description": "setEffectBypass(rack, bus, effect, int)",
+   "returns": "at",
+   "validated_on": [
+    "2.47",
+    "2.50",
+    "2.55"
+   ],
+   "steps": [
+    {
+     "op": "find_code",
+     "pattern": "55 8B EC 56 FF 75 08 E8 ?? ?? ?? ?? 8B F0 59 85 F6 75 12 6A FA 68 ?? ?? ?? ?? 50 E8 ?? ?? ?? ?? 83 C4 0C EB 73",
+     "unique": true,
+     "as": "at"
+    }
+   ]
+  }
+ ]
+}
